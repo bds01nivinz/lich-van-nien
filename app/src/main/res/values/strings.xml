@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Lịch Vạn Niên</string>
+    <string name="nav_home">Hôm nay</string>
+    <string name="nav_calendar">Lịch tháng</string>
+    <string name="nav_tasks">Nhắc việc</string>
+    <string name="nav_themes">Giao diện</string>
+    <string name="channel_reminders_name">Nhắc việc Lịch Vạn Niên</string>
+    <string name="channel_reminders_desc">Thông báo và chuông nhắc công việc theo lịch đã đặt</string>
+    <string name="cd_add_task">Thêm công việc mới</string>
+    <string name="cd_edit_task">Chỉnh sửa công việc</string>
+    <string name="cd_delete_task">Xóa công việc</string>
+    <string name="cd_toggle_task">Đánh dấu hoàn thành công việc</string>
+    <string name="cd_prev_month">Tháng trước</string>
+    <string name="cd_next_month">Tháng sau</string>
+    <string name="cd_pick_image">Chọn ảnh từ thư viện</string>
+    <string name="cd_theme_preview">Xem trước giao diện</string>
+</resources>

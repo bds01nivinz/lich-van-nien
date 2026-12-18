@@ -1,0 +1,6 @@
+{
+  "name": "Lịch Vạn Niên",
+  "description": "Ứng dụng Lịch Vạn Niên Việt Nam offline với âm lịch chính xác, Can Chi, giờ hoàng đạo, nhắc việc và tùy chỉnh giao diện.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
