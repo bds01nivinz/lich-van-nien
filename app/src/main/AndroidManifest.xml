@@ -64,6 +64,11 @@
             android:process=":standby" />
 
         <receiver
+            android:name=".lockscreen.PinnedCardDismissReceiver"
+            android:exported="false"
+            android:process=":standby" />
+
+        <receiver
             android:name=".alarm.ReminderReceiver"
             android:exported="false" />
 

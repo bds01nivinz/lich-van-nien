@@ -56,12 +56,14 @@ class LockScreenService : Service() {
             return
         }
         isRunning = true
+        instance = this
         ensureServiceChannel(this)
         startForeground(NOTIFICATION_ID, buildNotification())
         OverlayAnchorManager.ensureAttached(this)
         registerScreenReceiver()
         StandbyWatchdogReceiver.schedulePeriodicWatchdog(this)
         StandbyWatchdogJobService.schedule(this)
+        startPinGuard()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -76,6 +78,7 @@ class LockScreenService : Service() {
         ) {
             ThemePreferencesRepository.setLockscreenFlagSync(this, false)
             mainHandler.removeCallbacks(fallbackCheckRunnable)
+            mainHandler.removeCallbacks(pinGuardRunnable)
             LockScreenOverlayFallback.dismiss(this)
             OverlayAnchorManager.detach(this)
             StandbyWatchdogReceiver.cancelPeriodicWatchdog(this)
@@ -88,6 +91,8 @@ class LockScreenService : Service() {
         }
 
         isRunning = true
+        instance = this
+        startPinGuard()
         ensureServiceChannel(this)
         val notification = buildNotification()
         startForeground(NOTIFICATION_ID, notification)
@@ -113,10 +118,46 @@ class LockScreenService : Service() {
             StandbyWatchdogJobService.scheduleImmediateRevive(applicationContext)
             StandbyWatchdogReceiver.scheduleImmediateRevive(applicationContext, delayMs = 300L)
             StandbyWatchdogReceiver.schedulePeriodicWatchdog(applicationContext)
+            // OEM ROMs clear notifications when the app is swiped from recents: re-post several times
+            repostBurst()
         }
     }
 
+    /** Re-post the pinned card immediately (used after the user swipes it away). */
+    fun repostPinnedCard() {
+        if (!ThemePreferencesRepository.isLockscreenFlagActive(this)) return
+        ensureServiceChannel(this)
+        runCatching { startForeground(NOTIFICATION_ID, buildNotification()) }
+            .onFailure { refreshNotificationCard() }
+    }
+
+    private fun repostBurst() {
+        listOf(0L, 400L, 1200L, 3000L, 6000L).forEach { delayMs ->
+            mainHandler.postDelayed({ repostPinnedCard() }, delayMs)
+        }
+    }
+
+    /** Every 20s make sure the card is still in the shade; if not, post it again. */
+    private val pinGuardRunnable = object : Runnable {
+        override fun run() {
+            if (!ThemePreferencesRepository.isLockscreenFlagActive(this@LockScreenService)) return
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            val stillShown = runCatching {
+                nm?.activeNotifications?.any { it.id == NOTIFICATION_ID }
+            }.getOrNull()
+            if (stillShown == false) repostPinnedCard()
+            mainHandler.postDelayed(this, 20_000L)
+        }
+    }
+
+    private fun startPinGuard() {
+        mainHandler.removeCallbacks(pinGuardRunnable)
+        mainHandler.postDelayed(pinGuardRunnable, 20_000L)
+    }
+
     override fun onDestroy() {
+        mainHandler.removeCallbacks(pinGuardRunnable)
+        if (instance === this) instance = null
         mainHandler.removeCallbacks(fallbackCheckRunnable)
         unregisterScreenReceiver()
         LockScreenOverlayFallback.dismiss(this)
@@ -282,12 +323,10 @@ class LockScreenService : Service() {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val refreshOnSwipeIntent = PendingIntent.getService(
+        val refreshOnSwipeIntent = PendingIntent.getBroadcast(
             this,
             1004,
-            Intent(this, LockScreenService::class.java).apply {
-                action = ACTION_REFRESH_CARD
-            },
+            Intent(this, PinnedCardDismissReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -309,7 +348,6 @@ class LockScreenService : Service() {
             .setContentIntent(openMainIntent)
             .setDeleteIntent(refreshOnSwipeIntent)
             .addAction(0, "Mở lịch", openLockIntent)
-            .addAction(0, "Tắt", stopIntent)
 
         if (snapshot.showPinnedCard) {
             val remoteViews = RemoteViews(packageName, R.layout.notification_lockscreen_card).apply {
@@ -390,6 +428,10 @@ class LockScreenService : Service() {
 
         @Volatile
         var isRunning: Boolean = false
+            private set
+
+        @Volatile
+        var instance: LockScreenService? = null
             private set
 
         fun start(context: Context) {

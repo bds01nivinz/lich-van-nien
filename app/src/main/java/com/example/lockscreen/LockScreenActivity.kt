@@ -312,61 +312,71 @@ private fun LockScreenStandbyContent(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Top: Real-time Clock & Dates
+                // Top: ONE compact frame — clock on the left, solar + lunar date (2 rows) on the right
                 val themeCfg = LocalThemeConfig.current
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth()
+                ThemedCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("lockscreen_header_card"),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = now.format(DateTimeFormatter.ofPattern("HH:mm")),
-                        style = FontDefinitions.resolveTextStyle(
-                            baseStyle = MaterialTheme.typography.displayLarge.copy(
-                                fontFeatureSettings = "tnum"
-                            ),
-                            elementStyle = themeCfg.clockStyle,
-                            customFontPath = themeCfg.customFontPath
-                        ),
-                        color = FontDefinitions.resolveColor(
-                            themeCfg.clockStyle,
-                            MaterialTheme.colorScheme.primary
-                        ),
-                        modifier = Modifier.testTag("lockscreen_clock_text")
-                    )
-                    Text(
-                        text = "${dayInfo.dayOfWeekLabel}, ${today.dayOfMonth} tháng ${today.monthValue}, ${today.year}",
-                        style = FontDefinitions.resolveTextStyle(
-                            baseStyle = MaterialTheme.typography.titleLarge,
-                            elementStyle = themeCfg.solarTextStyle,
-                            customFontPath = themeCfg.customFontPath
-                        ),
-                        color = FontDefinitions.resolveColor(
-                            themeCfg.solarTextStyle,
-                            MaterialTheme.colorScheme.onSurface
-                        )
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "Âm lịch: ${dayInfo.lunarDate.day}/${dayInfo.lunarDate.month} " +
-                                "${VietnameseLunarCalendar.lunarMonthVietnamese(dayInfo.lunarDate.month, dayInfo.lunarDate.isLeap)} • " +
-                                "Năm ${dayInfo.yearCanChi}",
+                            text = now.format(DateTimeFormatter.ofPattern("HH:mm")),
                             style = FontDefinitions.resolveTextStyle(
-                                baseStyle = MaterialTheme.typography.labelLarge,
-                                elementStyle = themeCfg.lunarTextStyle,
+                                baseStyle = MaterialTheme.typography.headlineLarge.copy(
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                elementStyle = themeCfg.clockStyle,
                                 customFontPath = themeCfg.customFontPath
                             ),
                             color = FontDefinitions.resolveColor(
-                                themeCfg.lunarTextStyle,
+                                themeCfg.clockStyle,
                                 MaterialTheme.colorScheme.primary
                             ),
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            maxLines = 1,
+                            modifier = Modifier.testTag("lockscreen_clock_text")
                         )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "${dayInfo.dayOfWeekLabel}, ${today.dayOfMonth}/${today.monthValue}/${today.year}",
+                                style = FontDefinitions.resolveTextStyle(
+                                    baseStyle = MaterialTheme.typography.titleSmall,
+                                    elementStyle = themeCfg.solarTextStyle,
+                                    customFontPath = themeCfg.customFontPath
+                                ),
+                                color = FontDefinitions.resolveColor(
+                                    themeCfg.solarTextStyle,
+                                    MaterialTheme.colorScheme.onSurface
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Âm lịch: ${dayInfo.lunarDate.day}/${dayInfo.lunarDate.month} " +
+                                    "${VietnameseLunarCalendar.lunarMonthVietnamese(dayInfo.lunarDate.month, dayInfo.lunarDate.isLeap)} • " +
+                                    "Năm ${dayInfo.yearCanChi}",
+                                style = FontDefinitions.resolveTextStyle(
+                                    baseStyle = MaterialTheme.typography.labelMedium,
+                                    elementStyle = themeCfg.lunarTextStyle,
+                                    customFontPath = themeCfg.customFontPath
+                                ),
+                                color = FontDefinitions.resolveColor(
+                                    themeCfg.lunarTextStyle,
+                                    MaterialTheme.colorScheme.primary
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
 
@@ -471,7 +481,8 @@ private fun LockScreenStandbyContent(
 
                     LockscreenInfoQrBanner(
                         config = themeCfg,
-                        qrSize = 88.dp
+                        qrSize = 150.dp,
+                        separateQrCard = true
                     )
                 }
 

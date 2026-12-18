@@ -42,7 +42,8 @@ import com.example.util.VietQrGenerator
 fun LockscreenInfoQrBanner(
     config: ThemeConfig,
     modifier: Modifier = Modifier,
-    qrSize: Dp = 88.dp
+    qrSize: Dp = 88.dp,
+    separateQrCard: Boolean = false
 ) {
     val hasOwnerInfo = config.showOwnerInfo &&
         (config.ownerDisplayName.isNotBlank() || config.ownerSubtitle.isNotBlank())
@@ -59,6 +60,135 @@ fun LockscreenInfoQrBanner(
 
     val hasQr = config.showLockscreenQr && qrBitmap != null
     if (!hasOwnerInfo && !hasQr) return
+
+    if (separateQrCard) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (hasOwnerInfo) {
+                ThemedCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("lockscreen_info_banner"),
+                    overrideConfig = config,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        if (config.ownerDisplayName.isNotBlank()) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Badge,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = config.ownerDisplayName,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        if (config.ownerSubtitle.isNotBlank()) {
+                            Text(
+                                text = config.ownerSubtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+            if (hasQr && qrBitmap != null) {
+                ThemedCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("lockscreen_qr_card"),
+                    overrideConfig = config,
+                    contentPadding = PaddingValues(12.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val qrTitle = if (config.qrSourceMode == QrSourceMode.BANK_VIETQR) {
+                            val bank = VietQrGenerator.bankByBin(config.qrBankBin)
+                            "${bank.shortName} • ${config.qrBankAccount.trim()}"
+                        } else {
+                            "Mã QR cá nhân"
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.QrCode2,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = qrTitle,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (config.qrSourceMode == QrSourceMode.BANK_VIETQR &&
+                            config.qrAccountOwner.isNotBlank()
+                        ) {
+                            Text(
+                                text = config.qrAccountOwner.trim().uppercase(),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.White,
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                            ),
+                            modifier = Modifier
+                                .size(qrSize)
+                                .testTag("lockscreen_qr_image")
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    bitmap = qrBitmap.asImageBitmap(),
+                                    contentDescription = "Mã QR",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Fit,
+                                    filterQuality = FilterQuality.None
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
 
     ThemedCard(
         modifier = modifier
